@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { getFairScore } from '@/lib/fairscale';
 import { ScoreData } from '@/lib/tiers';
 import ScoreDisplay from '@/components/ScoreDisplay';
-import { Gem, ArrowRight, User } from 'lucide-react';
+import { Gem, ArrowRight, ArrowLeft, User } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardPage() {
@@ -28,6 +28,15 @@ export default function DashboardPage() {
 
     return (
         <div className="max-w-5xl mx-auto space-y-12">
+            {/* Back Button */}
+            <Link
+                href="/"
+                className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors group"
+            >
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                <span>Back to Home</span>
+            </Link>
+
             <div className="flex items-center gap-4 mb-8">
                 <div className="p-3 bg-white/5 rounded-full">
                     <User className="w-6 h-6 text-indigo-400" />
