@@ -1,20 +1,158 @@
-# Architecture
+# Architecture Overview 🏗️
 
-## Overview
-The app uses a client-side wallet connection to fetch the user's public key. This key is sent to the FairScale API (mocked in `lib/fairscale.ts`) to retrieve a `ScoreData` object containing:
-- `fairScore`: Total score
-- `tier`: Calculated tier (Bronze/Silver/Gold/Platinum)
+## System Diagram
 
-## Auth Flow
-1. User connects wallet via `WalletMultiButton`.
-2. `WalletContextProvider` exposes the connection state.
-3. Components like `GatedContent` listen to `publicKey`.
-4. On change, `GatedContent` fetches user score.
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         FairScore Gate                          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  ┌─────────────┐    ┌──────────────┐    ┌──────────────────┐   │
+│  │   Browser   │───▶│  Next.js App │───▶│  FairScale API   │   │
+│  │  (User)     │    │  (Frontend)  │    │  (Mock/Real)     │   │
+│  └─────────────┘    └──────────────┘    └──────────────────┘   │
+│         │                  │                     │              │
+│         ▼                  ▼                     ▼              │
+│  ┌─────────────┐    ┌──────────────┐    ┌──────────────────┐   │
+│  │   Wallet    │    │   Solana     │    │   Score Data     │   │
+│  │  Extension  │◀──▶│   Network    │    │   + Tier         │   │
+│  │ (Phantom/   │    │  (Devnet)    │    │                  │   │
+│  │  Solflare)  │    └──────────────┘    └──────────────────┘   │
+│  └─────────────┘                                                │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-## Directory Structure
-- `app/`: Next.js pages and layout.
-- `components/`: Reusable UI components.
-  - `GatedContent.tsx`: Logic for checking tiers.
-- `lib/`: Business logic.
-  - `fairscore.ts`: API integration.
-  - `tiers.ts`: Tier definitions.
+## Data Flow
+
+```
+1. User visits app
+        │
+        ▼
+2. Clicks "Select Wallet"
+        │
+        ▼
+3. Wallet popup appears (Phantom/Solflare/Backpack)
+        │
+        ▼
+4. User approves connection (READ-ONLY)
+        │
+        ▼
+5. App receives PUBLIC wallet address
+        │
+        ▼
+6. App calls getFairScore(walletAddress)
+        │
+        ▼
+7. FairScale API returns score data:
+   {
+     fairScore: 700,
+     walletScore: 420,
+     socialScore: 280,
+     tier: "gold"
+   }
+        │
+        ▼
+8. UI renders based on tier:
+   - Dashboard shows score breakdown
+   - Gated content checks user tier
+   - Access granted/denied with visual feedback
+```
+
+## Component Architecture
+
+```
+src/
+│
+├── app/                          # Next.js App Router
+│   ├── layout.tsx               # Root layout
+│   │   └── WalletContextProvider # Wraps entire app
+│   │       └── Header           # Logo + WalletConnect
+│   │       └── {children}       # Page content
+│   │       └── Footer
+│   │
+│   ├── page.tsx                 # Homepage
+│   │   └── Hero Section
+│   │   └── Feature Cards
+│   │   └── CTA Button
+│   │
+│   ├── dashboard/page.tsx       # User Dashboard
+│   │   └── Back Button
+│   │   └── ScoreDisplay         # Score card with breakdown
+│   │   └── Tier Cards           # Available content tiers
+│   │
+│   └── premium/page.tsx         # Gated Premium Area
+│       └── GatedContent         # Checks tier before render
+│           └── Premium Features (if allowed)
+│           └── Access Denied (if not allowed)
+│
+├── components/
+│   ├── GatedContent.tsx         # HOC for tier-based gating
+│   ├── ScoreDisplay.tsx         # Visual score breakdown
+│   ├── TierBadge.tsx            # Colored tier indicators
+│   └── WalletConnect.tsx        # Wallet button wrapper
+│
+├── lib/
+│   ├── fairscale.ts             # FairScale API integration
+│   │   └── getFairScore()       # Fetches user reputation
+│   │
+│   └── tiers.ts                 # Tier logic
+│       └── TIERS                # Threshold constants
+│       └── getTier()            # Score → Tier mapping
+│       └── ScoreData            # TypeScript interface
+│
+└── providers/
+    └── WalletContextProvider.tsx
+        └── ConnectionProvider   # Solana RPC connection
+        └── WalletProvider       # Wallet adapters
+        └── WalletModalProvider  # Connect modal UI
+```
+
+## Key Components
+
+### 1. GatedContent Component
+Controls access based on user's tier:
+```tsx
+<GatedContent requiredTier="gold">
+  {/* Only shown to Gold+ users */}
+  <PremiumFeature />
+</GatedContent>
+```
+
+### 2. ScoreDisplay Component
+Shows FairScore with visual breakdown:
+- Total FairScore (0-1000)
+- Wallet Score (60% weight)
+- Social Score (40% weight)
+- Current Tier Badge
+
+### 3. TierBadge Component
+Color-coded tier indicators:
+- 🥉 Bronze: Orange
+- 🥈 Silver: Slate
+- 🥇 Gold: Yellow
+- 🏅 Platinum: Cyan
+
+## Security Considerations
+
+| Aspect | Implementation |
+|--------|----------------|
+| Wallet Connection | Read-only (no transaction signing) |
+| Private Keys | Never leave wallet extension |
+| API Calls | Server-side when using real API |
+| Data Display | Client-side rendering |
+
+## Tech Stack Details
+
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| Frontend | Next.js 14 | React framework with App Router |
+| Styling | Tailwind CSS v4 | Utility-first CSS |
+| Wallet | Solana Wallet Adapter | Multi-wallet support |
+| Icons | Lucide React | Modern icon library |
+| Network | Solana Devnet | Development blockchain |
+| Hosting | Vercel | Automatic deployments |
+
+---
+
+> **Note**: Currently using mock FairScale data. Real API integration pending API key receipt.
