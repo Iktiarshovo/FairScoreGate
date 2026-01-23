@@ -93,7 +93,7 @@ export default function Home() {
           </Link>
         ) : (
           <div className="text-gray-400 text-sm">
-            Connect wallet to view your own score
+            Connect wallet or paste wallet address to view your own score
           </div>
         )}
       </div>
