@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 
-// Server-side environment variable (no NEXT_PUBLIC necessary, but works with it too)
+// Server-side environment variable
 const API_KEY = process.env.NEXT_PUBLIC_FAIRSCALE_API_KEY || process.env.FAIRSCALE_API_KEY;
-const API_URL = 'https://api.fairscale.xyz/v1/score';
+const API_URL = 'https://api.fairscale.xyz/score'; // Removed /v1
+
+// Helper to determine tier from score
+function getTierFromScore(score: number): string {
+    if (score >= 850) return 'platinum';
+    if (score >= 600) return 'gold';
+    if (score >= 300) return 'silver';
+    return 'bronze';
+}
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -42,7 +50,20 @@ export async function GET(request: Request) {
         }
 
         const data = await response.json();
-        return NextResponse.json(data);
+
+        // Map snake_case API response to camelCase for frontend
+        const fairScore = data.fair_score || data.fairScore || 0;
+        const walletScore = data.wallet_score || data.walletScore || Math.floor(fairScore * 0.6);
+        const socialScore = data.social_score || data.socialScore || Math.floor(fairScore * 0.4);
+
+        return NextResponse.json({
+            fairScore,
+            walletScore,
+            socialScore,
+            tier: getTierFromScore(fairScore),
+            // Include raw data for debugging/display
+            rawData: data
+        });
 
     } catch (error) {
         console.error('Proxy Error:', error);
@@ -52,3 +73,4 @@ export async function GET(request: Request) {
         );
     }
 }
+
