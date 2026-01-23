@@ -51,10 +51,12 @@ export async function GET(request: Request) {
 
         const data = await response.json();
 
-        // Map snake_case API response to camelCase for frontend
-        const fairScore = data.fair_score || data.fairScore || 0;
-        const walletScore = data.wallet_score || data.walletScore || Math.floor(fairScore * 0.6);
-        const socialScore = data.social_score || data.socialScore || Math.floor(fairScore * 0.4);
+        // Map API response to camelCase for frontend
+        // API returns: fairscore (lowercase), fair_score (snake), or fairScore (camel)
+        const rawScore = data.fairscore || data.fair_score || data.fairScore || 0;
+        const fairScore = Math.round(typeof rawScore === 'number' ? rawScore : 0);
+        const walletScore = Math.round(data.wallet_score || data.walletScore || Math.floor(fairScore * 0.6));
+        const socialScore = Math.round(data.social_score || data.socialScore || 0);
 
         return NextResponse.json({
             fairScore,
