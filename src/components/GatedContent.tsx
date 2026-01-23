@@ -17,13 +17,18 @@ export default function GatedContent({ children, requiredTier, fallback }: Gated
     const { publicKey } = useWallet();
     const [scoreData, setScoreData] = useState<ScoreData | null>(null);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (publicKey) {
             setLoading(true);
+            setError(null);
             getFairScore(publicKey.toString())
                 .then(setScoreData)
-                .catch(console.error)
+                .catch((err) => {
+                    console.error(err);
+                    setError("Unable to verify reputation.");
+                })
                 .finally(() => setLoading(false));
         } else {
             setScoreData(null);
@@ -44,6 +49,22 @@ export default function GatedContent({ children, requiredTier, fallback }: Gated
         return (
             <div className="flex items-center justify-center p-12 animate-pulse">
                 <div className="text-gray-400">Verifying FairScore Tier...</div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="flex flex-col items-center justify-center p-12 text-center bg-red-500/5 border border-red-500/10 rounded-2xl backdrop-blur-sm">
+                <Lock className="w-12 h-12 text-red-500/50 mb-4" />
+                <h3 className="text-xl font-semibold mb-2 text-red-200">Verification Failed</h3>
+                <p className="text-red-200/60 mb-4">{error}</p>
+                <button
+                    onClick={() => window.location.reload()}
+                    className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg text-sm transition-colors"
+                >
+                    Retry Verification
+                </button>
             </div>
         );
     }

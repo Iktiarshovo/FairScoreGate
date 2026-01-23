@@ -3,60 +3,59 @@
 ## System Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                         FairScore Gate                          │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────────┐    ┌──────────────┐    ┌──────────────────┐   │
-│  │   Browser   │───▶│  Next.js App │───▶│  FairScale API   │   │
-│  │  (User)     │    │  (Frontend)  │    │  (Mock/Real)     │   │
-│  └─────────────┘    └──────────────┘    └──────────────────┘   │
-│         │                  │                     │              │
-│         ▼                  ▼                     ▼              │
-│  ┌─────────────┐    ┌──────────────┐    ┌──────────────────┐   │
-│  │   Wallet    │    │   Solana     │    │   Score Data     │   │
-│  │  Extension  │◀──▶│   Network    │    │   + Tier         │   │
-│  │ (Phantom/   │    │  (Devnet)    │    │                  │   │
-│  │  Solflare)  │    └──────────────┘    └──────────────────┘   │
-│  └─────────────┘                                                │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           FairScore Gate                                │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│  ┌─────────────┐    ┌──────────────┐    ┌──────────────┐    ┌─────────┐ │
+│  │   Browser   │───▶│ Next.js App  │───▶│  API Proxy   │───▶│ FairScale│ │
+│  │  (User UI)  │    │ (Frontend)   │    │ (Serverless) │    │   API   │ │
+│  └─────────────┘    └──────────────┘    └──────────────┘    └─────────┘ │
+│         │                  │                     │                   │      │
+│         ▼                  ▼                     │                   │      │
+│  ┌─────────────┐    ┌──────────────┐             │                   │      │
+│  │   Wallet    │    │   Solana     │             │                   │      │
+│  │  Extension  │◀──▶│   Network    │             │                   │      │
+│  │ (Phantom/   │    │  (Devnet)    │             │                   │      │
+│  │  Solflare)  │    └──────────────┘             │                   │      │
+│  └─────────────┘                                 ▼                   ▼      │
+│                                                Secure           Reputation  │
+│                                              API Key Storage       Score    │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Data Flow
 
 ```
-1. User visits app
+1. User visits app OR searches address
         │
         ▼
-2. Clicks "Select Wallet"
+2. App obtains wallet address (from Connect or Input)
         │
         ▼
-3. Wallet popup appears (Phantom/Solflare/Backpack)
+3. Frontend calls internal Proxy: 
+   GET /api/fairscore?wallet={address}
         │
         ▼
-4. User approves connection (READ-ONLY)
+4. Proxy (Server-side) validates Request:
+   - Checks Rate Limits (Optional server-side)
+   - Attaches API Key (Bearer Token)
         │
         ▼
-5. App receives PUBLIC wallet address
+5. Proxy calls external FairScale API
         │
         ▼
-6. App calls getFairScore(walletAddress)
+6. FairScale API returns score data OR 404 (New User)
         │
         ▼
-7. FairScale API returns score data:
-   {
-     fairScore: 700,
-     walletScore: 420,
-     socialScore: 280,
-     tier: "gold"
-   }
+7. Proxy parses response:
+   - If 200: Returns data
+   - If 404: Returns { fairScore: 0, tier: 'bronze' }
         │
         ▼
 8. UI renders based on tier:
    - Dashboard shows score breakdown
    - Gated content checks user tier
-   - Access granted/denied with visual feedback
 ```
 
 ## Component Architecture
@@ -65,6 +64,7 @@
 src/
 │
 ├── app/                          # Next.js App Router
+│   ├── api/fairscore/route.ts   # [NEW] API Proxy Route
 │   ├── layout.tsx               # Root layout
 │   │   └── WalletContextProvider # Wraps entire app
 │   │       └── Header           # Logo + WalletConnect
@@ -73,7 +73,7 @@ src/
 │   │
 │   ├── page.tsx                 # Homepage
 │   │   └── Hero Section
-│   │   └── Feature Cards
+│   │   └── Search Input         # [NEW] Check any wallet
 │   │   └── CTA Button
 │   │
 │   ├── dashboard/page.tsx       # User Dashboard
@@ -93,9 +93,8 @@ src/
 │   └── WalletConnect.tsx        # Wallet button wrapper
 │
 ├── lib/
-│   ├── fairscale.ts             # FairScale API integration
-│   │   └── getFairScore()       # Fetches user reputation
-│   │
+│   ├── fairscale.ts             # Client-side API integration
+│   ├── rateLimit.ts             # [NEW] Rate limiting utility
 │   └── tiers.ts                 # Tier logic
 │       └── TIERS                # Threshold constants
 │       └── getTier()            # Score → Tier mapping
@@ -108,51 +107,28 @@ src/
         └── WalletModalProvider  # Connect modal UI
 ```
 
-## Key Components
-
-### 1. GatedContent Component
-Controls access based on user's tier:
-```tsx
-<GatedContent requiredTier="gold">
-  {/* Only shown to Gold+ users */}
-  <PremiumFeature />
-</GatedContent>
-```
-
-### 2. ScoreDisplay Component
-Shows FairScore with visual breakdown:
-- Total FairScore (0-1000)
-- Wallet Score (60% weight)
-- Social Score (40% weight)
-- Current Tier Badge
-
-### 3. TierBadge Component
-Color-coded tier indicators:
-- 🥉 Bronze: Orange
-- 🥈 Silver: Slate
-- 🥇 Gold: Yellow
-- 🏅 Platinum: Cyan
-
 ## Security Considerations
 
 | Aspect | Implementation |
 |--------|----------------|
-| Wallet Connection | Read-only (no transaction signing) |
-| Private Keys | Never leave wallet extension |
-| API Calls | Server-side when using real API |
-| Data Display | Client-side rendering |
+| **API Key Protection** | **Server-side Proxy**. Key never exposed to client. |
+| **CORS** | Handled by Proxy. Browser calls same-origin `/api/...` |
+| **Rate Limiting** | Client-side check + Server-side enforcement capable |
+| **Wallet Connection** | Read-only (no transaction signing) |
+| **Private Keys** | Never leave wallet extension |
+| **Error Handling** | Graceful fallback for API errors/downtime |
 
 ## Tech Stack Details
 
 | Layer | Technology | Purpose |
 |-------|------------|---------|
-| Frontend | Next.js 14 | React framework with App Router |
+| Frontend | Next.js 16 | React framework with App Router |
 | Styling | Tailwind CSS v4 | Utility-first CSS |
 | Wallet | Solana Wallet Adapter | Multi-wallet support |
 | Icons | Lucide React | Modern icon library |
-| Network | Solana Devnet | Development blockchain |
+| Network | FairScale API (Beta) | Reputation Data Source |
 | Hosting | Vercel | Automatic deployments |
 
 ---
 
-> **Note**: Currently using mock FairScale data. Real API integration pending API key receipt.
+> **Status**: Production Ready. Integrated with FairScale Beta API.

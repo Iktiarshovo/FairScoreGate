@@ -47,20 +47,53 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="mt-12 animate-in zoom-in duration-500 delay-500">
+      <div className="mt-12 animate-in zoom-in duration-500 delay-500 flex flex-col items-center gap-6 w-full max-w-md">
+        {/* Search Input */}
+        <div className="relative w-full">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <ShieldCheck className="h-5 w-5 text-gray-400" />
+          </div>
+          <input
+            type="text"
+            placeholder="Paste any SOL wallet address..."
+            className="block w-full pl-10 pr-24 py-4 bg-white/5 border border-white/10 rounded-full text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const val = e.currentTarget.value.trim();
+                if (val) window.location.href = `/dashboard?address=${val}`;
+              }
+            }}
+          />
+          <div className="absolute inset-y-1 right-1">
+            <button
+              onClick={(e) => {
+                const input = e.currentTarget.parentElement?.parentElement?.querySelector('input') as HTMLInputElement;
+                if (input?.value) window.location.href = `/dashboard?address=${input.value.trim()}`;
+              }}
+              className="h-full px-4 bg-white/10 hover:bg-white/20 text-white text-sm font-medium rounded-full transition-colors"
+            >
+              Check
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 text-sm text-gray-500">
+          <span className="h-px w-12 bg-white/10"></span>
+          <span>OR</span>
+          <span className="h-px w-12 bg-white/10"></span>
+        </div>
+
         {mounted && connected ? (
           <Link
             href="/dashboard"
-            className="group relative inline-flex items-center justify-center px-8 py-4 font-bold text-white transition-all duration-200 bg-indigo-600 font-lg rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 hover:bg-indigo-700"
+            className="group relative inline-flex items-center justify-center px-8 py-3 font-bold text-white transition-all duration-200 bg-indigo-600 font-lg rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 hover:bg-indigo-700 w-full"
           >
-            Go to Dashboard
+            My Dashboard
             <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-            <div className="absolute -inset-3 rounded-full bg-indigo-600/20 blur-lg group-hover:bg-indigo-600/40 transition-colors" />
           </Link>
         ) : (
-          <div className="bg-white/5 border border-white/10 px-8 py-4 rounded-full text-gray-400 flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            Connect Wallet above to get started
+          <div className="text-gray-400 text-sm">
+            Connect wallet to view your own score
           </div>
         )}
       </div>

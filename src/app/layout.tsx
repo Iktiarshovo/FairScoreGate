@@ -23,7 +23,7 @@ export default function RootLayout({
           <div className="min-h-screen flex flex-col relative overflow-hidden">
             <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-20 pointer-events-none"></div>
 
-            <header className="container mx-auto p-6 flex justify-between items-center relative z-10">
+            <header className="container mx-auto p-6 flex justify-between items-center relative z-50">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
                   F
