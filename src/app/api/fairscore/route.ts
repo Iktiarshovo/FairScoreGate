@@ -17,9 +17,9 @@ export async function GET(request: Request) {
     }
 
     try {
-        const response = await fetch(`${API_URL}/${wallet}`, {
+        const response = await fetch(`${API_URL}?wallet=${wallet}`, {
             headers: {
-                'Authorization': `Bearer ${API_KEY}`,
+                'fairkey': API_KEY,
                 'Content-Type': 'application/json'
             }
         });

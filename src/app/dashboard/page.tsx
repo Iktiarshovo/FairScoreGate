@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { getFairScore } from '@/lib/fairscale';
 import { ScoreData } from '@/lib/tiers';
 import ScoreDisplay from '@/components/ScoreDisplay';
+import WalletPortfolio from '@/components/WalletPortfolio';
 import { Gem, ArrowRight, ArrowLeft, User, Search } from 'lucide-react';
 import Link from 'next/link';
 
@@ -77,8 +78,8 @@ function DashboardContent() {
             </div>
 
             <div className="flex flex-col md:flex-row gap-12 items-start">
-                {/* Left: Score Card */}
-                <div className="w-full md:w-1/3">
+                {/* Left: Score Card & Portfolio */}
+                <div className="w-full md:w-1/3 space-y-6">
                     {error ? (
                         <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 text-red-200 text-center">
                             <p className="font-semibold mb-2">Error Loading Score</p>
@@ -97,6 +98,9 @@ function DashboardContent() {
                             Loading Score...
                         </div>
                     )}
+
+                    {/* Helius Portfolio Integration */}
+                    <WalletPortfolio address={activeAddress} />
                 </div>
 
                 {/* Right: Gated Sections */}
